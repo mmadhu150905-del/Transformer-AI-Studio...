@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TransformerStudio AI — Architecture Deep Dive & Model Families Lab</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#faf5ff',
+                            100: '#f3e8ff',
+                            200: '#e9d5ff',
+                            300: '#d8b4fe',
+                            400: '#c084fc',
+                            500: '#a855f7',
+                            600: '#9333ea',
+                            700: '#7e22ce',
+                            800: '#6b21a8',
+                            900: '#581c87',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome 6 CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-50 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3.5">
+                <a href="http://localhost:8050" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-500 via-indigo-500 to-pink-500 flex items-center justify-center text-white shadow-lg shadow-purple-500/20 hover:scale-105 transition">
+                    <i class="fa-solid fa-microchip text-lg"></i>
+                </a>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center">
+                            TransformerStudio AI
+                        </h1>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-purple-950 text-purple-400 border border-purple-800">
+                            PORT 8135 · LIVE
+                        </span>
+                        <span class="hidden sm:inline text-xs text-slate-500 font-mono">Module 10: Transformers</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Architecture Deep Dive, Block Data Flow Tracing & Model Families (BERT/GPT/T5)</p>
+                </div>
+            </div>
+
+            <!-- Top Actions -->
+            <div class="flex items-center space-x-2.5">
+                <a href="/download/bundle.zip" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-download text-purple-400"></i>
+                    <span class="hidden md:inline">ZIP Bundle</span>
+                </a>
+                <a href="http://localhost:8050/19_Transformer_Architecture_and_Model_Families_Master_Project.ipynb" target="_blank" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-950/80 hover:bg-purple-900 text-purple-300 border border-purple-800 transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span class="hidden md:inline">Notebook</span>
+                </a>
+                <a href="http://localhost:8050" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 border border-indigo-800 transition flex items-center space-x-1">
+                    <i class="fa-solid fa-house"></i>
+                    <span class="hidden sm:inline">Portal</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+        <!-- Navigation Tabs -->
+        <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
+            <button onclick="switchTab('tracer')" id="tab-btn-tracer" class="tab-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-purple-600 text-white transition flex items-center space-x-2">
+                <i class="fa-solid fa-arrow-progress"></i>
+                <span>1. Trace Data Through Block</span>
+            </button>
+            <button onclick="switchTab('attention')" id="tab-btn-attention" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 transition flex items-center space-x-2">
+                <i class="fa-solid fa-border-all"></i>
+                <span>2. Multi-Head Attention Map</span>
+            </button>
+            <button onclick="switchTab('families')" id="tab-btn-families" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 transition flex items-center space-x-2">
+                <i class="fa-solid fa-sitemap"></i>
+                <span>3. The 3 Model Families</span>
+            </button>
+            <button onclick="switchTab('decision')" id="tab-btn-decision" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 transition flex items-center space-x-2">
+                <i class="fa-solid fa-compass"></i>
+                <span>4. Pick Right Architecture</span>
+            </button>
+            <button onclick="switchTab('scaling')" id="tab-btn-scaling" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 transition flex items-center space-x-2">
+                <i class="fa-solid fa-calculator"></i>
+                <span>5. Parameter & KV-Cache Calculator</span>
+            </button>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 1: TRANSFORMER BLOCK DATA FLOW TRACER -->
+        <!-- ========================================================================= -->
+        <section id="tab-tracer" class="tab-content space-y-6">
+            
+            <!-- Input & Configuration Card -->
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-4 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <label for="trace-input-text" class="text-xs font-bold text-purple-400 uppercase tracking-wider flex items-center space-x-2">
+                        <i class="fa-solid fa-keyboard"></i>
+                        <span>Input Sentence for Tensor Tracing</span>
+                    </label>
+
+                    <!-- Mask Selector -->
+                    <div class="flex items-center space-x-2 text-xs">
+                        <span class="text-slate-400">Attention Mask:</span>
+                        <div class="flex items-center space-x-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                            <button onclick="setTraceMask('bidirectional')" id="mask-bidi-btn" class="mask-btn px-3 py-1 rounded-lg font-bold bg-purple-600 text-white text-xs transition">
+                                Bidirectional (BERT)
+                            </button>
+                            <button onclick="setTraceMask('causal')" id="mask-causal-btn" class="mask-btn px-3 py-1 rounded-lg font-medium text-slate-400 hover:text-slate-200 text-xs transition">
+                                Causal (GPT)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input 
+                        type="text" 
+                        id="trace-input-text" 
+                        value="Transformers power modern LLMs" 
+                        placeholder="Type sentence to trace through Transformer block..." 
+                        class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 font-mono"
+                    >
+                    <button onclick="executeBlockTrace()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white transition flex items-center justify-center space-x-2 shadow-md shadow-purple-600/20">
+                        <i class="fa-solid fa-play"></i>
+                        <span>Trace Forward Pass</span>
+                    </button>
+                </div>
+
+                <!-- Presets -->
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase mr-1">Sample Sentences:</span>
+                    <button onclick="setTraceText('Transformers power modern LLMs')" class="chip px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-[11px]">
+                        "Transformers power modern LLMs"
+                    </button>
+                    <button onclick="setTraceText('Attention is all you need for sequence modeling')" class="chip px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-[11px]">
+                        "Attention is all you need"
+                    </button>
+                    <button onclick="setTraceText('Self-attention computes dynamic contextual representations')" class="chip px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-[11px]">
+                        "Self-attention dynamic context"
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pipeline Stepper & Step Inspector Layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Left: Interactive Pipeline Steps (7 cols) -->
+                <div class="lg:col-span-7 space-y-3">
+                    <div class="flex items-center justify-between pb-1">
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center">
+                            <i class="fa-solid fa-diagram-next text-purple-400 mr-2"></i> Block Execution Flow (Click to Inspect)
+                        </h3>
+                        <span id="trace-tokens-badge" class="text-xs font-mono text-purple-300 bg-purple-950/60 px-2 py-0.5 rounded border border-purple-800">
+                            4 Tokens
+                        </span>
+                    </div>
+
+                    <!-- Steps Timeline List -->
+                    <div id="trace-steps-container" class="space-y-2">
+                        <!-- Loaded dynamically via JS -->
+                    </div>
+                </div>
+
+                <!-- Right: Step Inspector Detail Panel (5 cols) -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="flex items-center justify-between pb-1">
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center">
+                            <i class="fa-solid fa-magnifying-glass-chart text-cyan-400 mr-2"></i> Tensor Inspector
+                        </h3>
+                        <span id="active-step-badge" class="text-xs font-mono text-cyan-400">
+                            Step 1
+                        </span>
+                    </div>
+
+                    <div id="step-detail-card" class="glass-card rounded-2xl p-5 border border-slate-800 space-y-4 shadow-xl">
+                        <!-- Dynamic details rendered here -->
+                        <div class="p-8 text-center text-slate-500">
+                            <i class="fa-solid fa-circle-nodes text-3xl mb-2 text-slate-600"></i>
+                            <p class="text-xs">Click any step on the left to inspect its exact tensor values and equations.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 2: MULTI-HEAD ATTENTION MAP VISUALIZER -->
+        <!-- ========================================================================= -->
+        <section id="tab-attention" class="tab-content hidden space-y-6">
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center">
+                            <i class="fa-solid fa-border-all text-purple-400 mr-2"></i> Multi-Head Attention Matrix Visualizer
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Explore how queries attend to keys across distinct representation subspaces.</p>
+                    </div>
+
+                    <!-- Head Selector -->
+                    <div class="flex items-center space-x-1.5 text-xs">
+                        <span class="text-slate-400">Active Head:</span>
+                        <div class="flex items-center space-x-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                            <button onclick="selectAttentionHead(0)" id="head-btn-0" class="head-btn px-2.5 py-1 rounded-lg font-bold bg-purple-600 text-white text-xs transition">Head 1</button>
+                            <button onclick="selectAttentionHead(1)" id="head-btn-1" class="head-btn px-2.5 py-1 rounded-lg font-medium text-slate-400 text-xs transition">Head 2</button>
+                            <button onclick="selectAttentionHead(2)" id="head-btn-2" class="head-btn px-2.5 py-1 rounded-lg font-medium text-slate-400 text-xs transition">Head 3</button>
+                            <button onclick="selectAttentionHead(3)" id="head-btn-3" class="head-btn px-2.5 py-1 rounded-lg font-medium text-slate-400 text-xs transition">Head 4</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attention Heatmap Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2">
+                    <div class="lg:col-span-2 overflow-x-auto p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+                        <div id="attention-heatmap-container" class="min-w-[400px]"></div>
+                    </div>
+
+                    <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3 flex flex-col justify-between">
+                        <div>
+                            <div class="text-xs font-bold text-purple-400 uppercase tracking-wider mb-2">Attention Formula</div>
+                            <div class="p-3 bg-slate-950 rounded-lg font-mono text-xs text-purple-200 border border-purple-950">
+                                Attention(Q, K, V) = Softmax(Q·Kᵀ / √d_k) · V
+                            </div>
+                            <div class="mt-3 text-xs text-slate-300 leading-relaxed space-y-1.5">
+                                <p>• <strong>Rows</strong> represent <em>Query tokens</em> asking: "Which other tokens are relevant to me?"</p>
+                                <p>• <strong>Columns</strong> represent <em>Key tokens</em> answering: "Here is how well I match your query."</p>
+                                <p>• Each row normalizes to <strong>1.0 (100%)</strong> via the Softmax operation.</p>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800 text-xs text-slate-400">
+                            Hover over any heatmap cell to view the exact attention weight and token interaction pair.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 3: THE THREE MODEL FAMILIES (BERT vs GPT vs T5) -->
+        <!-- ========================================================================= -->
+        <section id="tab-families" class="tab-content hidden space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center">
+                        <i class="fa-solid fa-sitemap text-purple-400 mr-2.5"></i>
+                        The Three Canonical Model Families (BERT, GPT, T5)
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Structural comparison across attention masks, pretraining objectives, and real-world models.</p>
+                </div>
+            </div>
+
+            <!-- Model Families 3-Col Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="model-families-cards">
+                <!-- Dynamically rendered via JS -->
+            </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 4: TASK-TO-ARCHITECTURE DECISION ENGINE -->
+        <!-- ========================================================================= -->
+        <section id="tab-decision" class="tab-content hidden space-y-6">
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-4">
+                <div>
+                    <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center">
+                        <i class="fa-solid fa-compass text-purple-400 mr-2"></i> Task-to-Architecture Decision Matrix
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Pick the right architecture per task: Evaluate requirements and receive deterministic model recommendations.</p>
+                </div>
+
+                <!-- Presets -->
+                <div class="space-y-2">
+                    <span class="text-xs font-bold text-slate-400 uppercase">Select an Enterprise Task Preset:</span>
+                    <div id="decision-presets-container" class="flex flex-wrap gap-2">
+                        <!-- Loaded via JS -->
+                    </div>
+                </div>
+
+                <!-- Custom Task Input -->
+                <div class="space-y-2 pt-2">
+                    <label for="custom-task-input" class="text-xs font-bold text-slate-400 uppercase">Or Describe Your Custom Task:</label>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <input 
+                            type="text" 
+                            id="custom-task-input" 
+                            placeholder="e.g. Legal contract summarization with strict citation adherence" 
+                            class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                        >
+                        <button onclick="evaluateTask()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white transition flex items-center justify-center space-x-2 shadow-md">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Evaluate Architecture</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommendation Result Card -->
+            <div id="decision-result-container" class="hidden">
+                <!-- Dynamically rendered recommendation -->
+            </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 5: PARAMETER & KV-CACHE SCALING CALCULATOR -->
+        <!-- ========================================================================= -->
+        <section id="tab-scaling" class="tab-content hidden space-y-6">
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center">
+                            <i class="fa-solid fa-calculator text-purple-400 mr-2"></i> Transformer Parametric & KV-Cache Scaling Laws
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Calculate exact parameter counts, weights memory, and Key-Value cache footprints per user session.</p>
+                    </div>
+
+                    <!-- Presets -->
+                    <div class="flex items-center space-x-1.5 text-xs">
+                        <span class="text-slate-400">Model Presets:</span>
+                        <button onclick="loadScalingPreset('bert_base')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs">BERT-Base</button>
+                        <button onclick="loadScalingPreset('gpt2_small')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs">GPT-2 Small</button>
+                        <button onclick="loadScalingPreset('t5_base')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs">T5-Base</button>
+                        <button onclick="loadScalingPreset('llama3_8b')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-purple-400 border border-purple-900 text-xs font-bold">LLaMA-3 8B</button>
+                    </div>
+                </div>
+
+                <!-- Sliders Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+                    <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 space-y-1">
+                        <div class="flex justify-between text-xs font-mono">
+                            <span class="text-slate-400">Hidden Dim (d_model):</span>
+                            <span id="label-d-model" class="text-purple-400 font-bold">768</span>
+                        </div>
+                        <input type="range" id="input-d-model" min="64" max="8192" step="64" value="768" oninput="updateScalingStats()" class="w-full accent-purple-500">
+                    </div>
+
+                    <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 space-y-1">
+                        <div class="flex justify-between text-xs font-mono">
+                            <span class="text-slate-400">Attention Heads:</span>
+                            <span id="label-n-heads" class="text-purple-400 font-bold">12</span>
+                        </div>
+                        <input type="range" id="input-n-heads" min="1" max="64" step="1" value="12" oninput="updateScalingStats()" class="w-full accent-purple-500">
+                    </div>
+
+                    <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 space-y-1">
+                        <div class="flex justify-between text-xs font-mono">
+                            <span class="text-slate-400">Transformer Layers (L):</span>
+                            <span id="label-n-layers" class="text-purple-400 font-bold">12</span>
+                        </div>
+                        <input type="range" id="input-n-layers" min="1" max="80" step="1" value="12" oninput="updateScalingStats()" class="w-full accent-purple-500">
+                    </div>
+
+                    <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 space-y-1">
+                        <div class="flex justify-between text-xs font-mono">
+                            <span class="text-slate-400">FFN Dim (d_ff):</span>
+                            <span id="label-d-ff" class="text-purple-400 font-bold">3072</span>
+                        </div>
+                        <input type="range" id="input-d-ff" min="128" max="28672" step="256" value="3072" oninput="updateScalingStats()" class="w-full accent-purple-500">
+                    </div>
+
+                    <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 space-y-1">
+                        <div class="flex justify-between text-xs font-mono">
+                            <span class="text-slate-400">Vocabulary Size:</span>
+                            <span id="label-vocab-size" class="text-purple-400 font-bold">32,000</span>
+                        </div>
+                        <input type="range" id="input-vocab-size" min="1000" max="150000" step="1000" value="32000" oninput="updateScalingStats()" class="w-full accent-purple-500">
+                    </div>
+
+                    <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 space-y-1">
+                        <div class="flex justify-between text-xs font-mono">
+                            <span class="text-slate-400">Context Window (Tokens):</span>
+                            <span id="label-context-len" class="text-purple-400 font-bold">2,048</span>
+                        </div>
+                        <input type="range" id="input-context-len" min="128" max="32768" step="128" value="2048" oninput="updateScalingStats()" class="w-full accent-purple-500">
+                    </div>
+                </div>
+
+                <!-- Output Scaling Cards Grid -->
+                <div id="scaling-metrics-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3">
+                    <!-- Dynamically rendered metrics -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 border-t border-slate-800 py-6 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div>
+                Machine Learning B02 · <strong>TransformerStudio AI</strong> (Module 10: Transformer Architecture & Model Families)
+            </div>
+            <div class="flex items-center space-x-4">
+                <a href="http://localhost:8130" target="_blank" class="hover:text-purple-400 transition">SearchStudio (8130)</a>
+                <a href="http://localhost:8125" target="_blank" class="hover:text-purple-400 transition">Interview Assistant (8125)</a>
+                <a href="http://localhost:8050" class="hover:text-purple-400 transition">Master Portal (8050)</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

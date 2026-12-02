@@ -1,0 +1,95 @@
+/* TransformerStudio AI — Custom Styling */
+
+:root {
+    --brand-primary: #a855f7;
+    --brand-primary-dark: #7e22ce;
+    --brand-glow: rgba(168, 85, 247, 0.25);
+    --bg-card: rgba(15, 23, 42, 0.75);
+    --border-card: rgba(51, 65, 85, 0.6);
+}
+
+/* Glassmorphism card container */
+.glass-card {
+    background: var(--bg-card);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-card);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #090d16;
+}
+::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+}
+
+/* Pipeline Step Item Styles */
+.step-item {
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    border: 1px solid rgba(51, 65, 85, 0.5);
+}
+.step-item:hover {
+    border-color: rgba(168, 85, 247, 0.5);
+    background-color: rgba(30, 41, 59, 0.7);
+    transform: translateY(-1px);
+}
+.step-item.active {
+    border-color: #a855f7;
+    background: linear-gradient(90deg, rgba(88, 28, 135, 0.4) 0%, rgba(30, 41, 59, 0.8) 100%);
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.2);
+}
+
+/* Attention Heatmap Styles */
+.heatmap-table {
+    border-collapse: separate;
+    border-spacing: 4px;
+}
+.heatmap-cell {
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+    min-height: 52px;
+    transition: all 0.15s ease-in-out;
+    border-radius: 8px;
+    cursor: pointer;
+    position: relative;
+}
+.heatmap-cell:hover {
+    transform: scale(1.12);
+    z-index: 20;
+    box-shadow: 0 0 14px rgba(192, 132, 252, 0.8);
+    border: 2px solid #ffffff !important;
+}
+
+/* Interactive chips & buttons */
+.chip {
+    transition: all 0.15s ease;
+}
+.chip:hover {
+    transform: translateY(-1px);
+}
+
+/* Tab active indicator animation */
+.tab-btn {
+    transition: all 0.2s ease;
+}
+
+/* Code snippet formatting */
+pre code {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+/* Range input accent styling */
+input[type="range"] {
+    accent-color: #a855f7;
+    cursor: pointer;
+}
